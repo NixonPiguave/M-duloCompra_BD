@@ -12,7 +12,6 @@ namespace ModuloDeCompra_BD.Clases
 {
     public class CsUsuario
     {
-        CsComandosSql CsComandosSql = new CsComandosSql();
         int Id;
         string nombre;
         string apellido;
@@ -36,8 +35,64 @@ namespace ModuloDeCompra_BD.Clases
 
         public bool AñadirUser()
         {
-            string query = $"insert into [MC-Usuario] (Nombre, Apellido, Cedula, Contraseña, ID_Depa, ID_Rol, Usuario, ClaveDB) values ('{nombre}', '{apellido}', '{cedula}', '{contraseña}',{departamento} ,{rol} , '{usuario}', '{contraseña2}')";
-            CsComandosSql.InserDeletUpdate(query);
+            const string sql = @"
+            INSERT INTO [MC-Usuario]
+                (Nombre, Apellido, Cedula, Contraseña,
+                ID_Depa, ID_Rol, Usuario, ClaveDB)
+            VALUES
+                (@nombre, @apellido, @cedula, @clave,
+                @depa, @rol, @usuario, @claveDb)";
+
+            try
+            {
+                int filas = CsComandosSql.EjecutarAfectados(
+                    sql,
+                    new SqlParameter("@nombre", SqlDbType.NVarChar, -1)
+                    {
+                        Value = nombre
+                    },
+                    new SqlParameter("@apellido", SqlDbType.NVarChar, -1)
+                    {
+                        Value = apellido
+                    },
+                    new SqlParameter("@cedula", SqlDbType.NVarChar, -1)
+                    {
+                        Value = cedula
+                    },
+                    new SqlParameter("@clave", SqlDbType.NVarChar, -1)
+                    {
+                        Value = contraseña
+                    },
+                    new SqlParameter("@depa", SqlDbType.Int)
+                    {
+                        Value = departamento
+                    },
+                    new SqlParameter("@rol", SqlDbType.Int)
+                    {
+                        Value = rol
+                    },
+                    new SqlParameter("@usuario", SqlDbType.NVarChar, -1)
+                    {
+                        Value = usuario
+                    },
+                    new SqlParameter("@claveDb", SqlDbType.NVarChar, -1)
+                    {
+                        Value = contraseña2
+                    });
+
+                if (filas <= 0)
+                {
+                    MessageBox.Show(
+                        "No se pudo confirmar el registro. "
+                        + "Revise antes de reintentar.");
+                    return false;
+                }
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show("Error al registrar el usuario: " + ex.Message);
+                return false;
+            }
 
             string query2 = $"CREATE LOGIN [{usuario}] WITH PASSWORD = '{contraseña2}';" +
                 $"USE ModuloCompras; " +
@@ -50,15 +105,71 @@ namespace ModuloDeCompra_BD.Clases
         }
         public bool ModificarUser()
         {
-            string query = $"update [MC-Usuario] set Nombre='{nombre}', Apellido='{apellido}', Cedula='{cedula}', Usuario='{usuario}', Contraseña='{contraseña}' where ID_Usuario={Id}";
-            return CsComandosSql.InserDeletUpdate(query);
+            const string sql = @"
+            UPDATE [MC-Usuario] SET Nombre = @nombre, Apellido = @apellido, Cedula = @cedula, Usuario = @usuario, Contraseña = @clave
+            WHERE ID_Usuario = @id";
+
+            try
+            {
+                int filas = CsComandosSql.EjecutarAfectados(
+                    sql,
+                    new SqlParameter("@nombre", SqlDbType.NVarChar, -1)
+                    {
+                        Value = nombre
+                    },
+                    new SqlParameter("@apellido", SqlDbType.NVarChar, -1)
+                    {
+                        Value = apellido
+                    },
+                    new SqlParameter("@cedula", SqlDbType.NVarChar, -1)
+                    {
+                        Value = cedula
+                    },
+                    new SqlParameter("@usuario", SqlDbType.NVarChar, -1)
+                    {
+                        Value = usuario
+                    },
+                    new SqlParameter("@clave", SqlDbType.NVarChar, -1)
+                    {
+                        Value = contraseña
+                    },
+                    new SqlParameter("@id", SqlDbType.Int)
+                    {
+                        Value = Id
+                    });
+
+                return filas > 0;
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show("Error al modificar el usuario: "
+                    + ex.Message);
+                return false;
+            }
         }
         public bool EliminarUser()
         {
-            string query = $"delete [MC-Usuario] where ID_Usuario='{Id}'";
-            return CsComandosSql.InserDeletUpdate(query);
+            const string sql = @"
+            DELETE FROM [MC-Usuario]
+            WHERE ID_Usuario = @id";
+
+            try
+            {
+                return CsComandosSql.EjecutarAfectados(
+                    sql,
+                    new SqlParameter("@id", SqlDbType.Int)
+                    {
+                        Value = Id
+                    }) > 0;
+            }
+            catch (SqlException ex)
+            {
+                MessageBox.Show("Error al eliminar el usuario: "
+                    + ex.Message);
+                return false;
+            }
         }
-  
+
         public DataTable ListadoUser()
         {
             string query = "select U.ID_Usuario, U.Nombre, U.Apellido, U.Cedula, U.Usuario, U.Contraseña,R.ID_Rol, R.Rol, D.ID_Depa," +

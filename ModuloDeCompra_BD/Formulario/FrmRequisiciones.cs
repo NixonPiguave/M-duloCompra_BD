@@ -8,6 +8,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Data.SqlClient;
 
 namespace Menú.Formularios
 {
@@ -44,7 +45,35 @@ namespace Menú.Formularios
         private void btnCrearRequi_Click(object sender, EventArgs e)
         {
             int idGenerado;
+            int cantidadDetalles = 0;
 
+            foreach (DataGridViewRow fila in dgvProductosAgregados.Rows)
+            {
+                if (fila.IsNewRow)
+                    continue;
+
+                int cantidad;
+                string texto = fila.Cells["Cantidad"].Value?.ToString();
+                string idProducto =
+                    fila.Cells["ID_Producto"].Value?.ToString();
+
+                if (string.IsNullOrWhiteSpace(idProducto)
+                    || !int.TryParse(texto, out cantidad)
+                    || cantidad <= 0)
+                {
+                    MessageBox.Show(
+                        "Revise el producto y la cantidad de cada detalle.");
+                    return;
+                }
+
+                cantidadDetalles++;
+            }
+
+            if (cantidadDetalles == 0)
+            {
+                MessageBox.Show("Agregue al menos un producto.");
+                return;
+            }
             string xmlRequisicion = $@"
             <Requisiciones>
               <Requisicion>
@@ -79,12 +108,15 @@ namespace Menú.Formularios
                         {
                             MessageBox.Show("Debe seleccionar un producto");
                             continue;
-                        }        
+                        }
                         int cantidadValida;
-                        if (!int.TryParse(cantidad, out cantidadValida))
+
+                        if (!int.TryParse(cantidad, out cantidadValida)
+                            || cantidadValida <= 0)
                         {
-                            MessageBox.Show("La cantidad debe ser un número válido.");
-                            continue;
+                            MessageBox.Show(
+                                "La cantidad debe ser un número entero mayor que cero.");
+                            return;
                         }
                         string xmlDetalleRequi = $@"
                         <DRequiciciones>
@@ -97,18 +129,12 @@ namespace Menú.Formularios
                             </DRequisicion>
                         </DRequiciciones>";
                         string queryD = $"exec SpDetalleRequii @XMLdetalleRequi = '{xmlDetalleRequi}'";
-                        try
+                        if (!CsComandosSql.InserDeletUpdate(queryD))
                         {
-                            if (CsComandosSql.InserDeletUpdate(queryD))
-                            {
-                                //MessageBox.Show("Requisición Creada");
-                            }
-                            else
-                                MessageBox.Show("Error al insertar detalle");
-                        }
-                        catch (Exception ex)
-                        {
-                            MessageBox.Show("Error: " + ex.Message);
+                            MessageBox.Show(
+                                "No se pudo confirmar el guardado del detalle. "
+                                + "Revise la requisición antes de reintentar.");
+                            return;
                         }
                     }
 
@@ -125,7 +151,23 @@ namespace Menú.Formularios
        
         private void txtFiltroProduc_KeyUp_1(object sender, KeyEventArgs e)
         {
-            dgvListadoProductos.DataSource = CsComandosSql.RetornaDatos($"select ID_Producto, NomProducto  from [IN-Producto] WHERE EstadoProducto='Activo' and NomProducto like '%{txtFiltroProduc.Text}%'");
+            const string consulta = @"
+            SELECT ID_Producto, NomProducto
+            FROM [IN-Producto]
+            WHERE EstadoProducto = 'Activo'
+            AND (
+                NomProducto LIKE @texto
+                OR CONVERT(varchar(20), ID_Producto)
+                    LIKE @texto
+            )";
+
+            dgvListadoProductos.DataSource =
+                CsComandosSql.RetornaDatosConParametro(
+                    consulta,
+                    new SqlParameter("@texto", SqlDbType.NVarChar, -1)
+                    {
+                        Value = "%" + txtFiltroProduc.Text + "%"
+                    });
         }
 
         private void btnProducto_Click_1(object sender, EventArgs e)

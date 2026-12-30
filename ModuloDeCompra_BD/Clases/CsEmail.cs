@@ -100,7 +100,7 @@ namespace ModuloDeCompra_BD.Clases
             {
                 using (var client = new SmtpClient(Servidor, Puerto))
                 {
-                    client.EnableSsl = true;
+                    client.EnableSsl = SSL;
                     client.UseDefaultCredentials = false;
                     client.Credentials = new NetworkCredential(Usuario, Clave);
 

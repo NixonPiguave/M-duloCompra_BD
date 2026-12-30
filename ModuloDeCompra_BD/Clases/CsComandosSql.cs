@@ -58,26 +58,22 @@ namespace ModuloDeCompra_BD.Clases
         }
         public static DataTable RetornaDatosConParametro(string query, SqlParameter parametro)
         {
-            DataTable dt = new DataTable();
-            try
+            using (SqlConnection conexion =
+                   CsConeccionServer.CrearConexion())
+            using (SqlCommand comandoLocal =
+                new SqlCommand(query, conexion))
+            using (SqlDataAdapter adaptador =
+                new SqlDataAdapter(comandoLocal))
             {
-                Conectar(); // Usa tu método existente de conexión
+                comandoLocal.Parameters.Add(parametro);
 
-                comando = new SqlCommand(query, conex);
-                comando.Parameters.Add(parametro);
+                DataTable tabla = new DataTable();
 
-                SqlDataAdapter sDA = new SqlDataAdapter(comando);
-                sDA.Fill(dt);
+                conexion.Open();
+                adaptador.Fill(tabla);
+
+                return tabla;
             }
-            catch (Exception ex)
-            {
-                throw new Exception("Error al ejecutar consulta: " + ex.Message);
-            }
-            finally
-            {
-                Desconectar(); // Asegura que la conexión se cierre
-            }
-            return dt;
         }
         public static bool InserDeletUpdate(string coman)
         {
@@ -96,19 +92,19 @@ namespace ModuloDeCompra_BD.Clases
         }
         public static bool verificar(string comand)
         {
-            try
+            using (SqlConnection conexion =
+                CsConeccionServer.CrearConexion())
+            using (SqlCommand comandoLocal =
+                new SqlCommand(comand, conexion))
             {
-                Conectar();
-                ConfigurarComando(comand);
+                conexion.Open();
+
+                using (SqlDataReader lector =
+                    comandoLocal.ExecuteReader())
+                {
+                    return lector.Read();
+                }
             }
-            catch
-            {
-                MessageBox.Show("Error");
-                return false;
-            }
-            SqlDataReader leer = comando.ExecuteReader();
-            bool result = leer.Read();
-            return result;
         }
         public static string verificarlogin(string user, string Contraseña)
         {
@@ -221,11 +217,16 @@ namespace ModuloDeCompra_BD.Clases
         }
         public static int Tam(string sentencia)
         {
-            Conectar();
-            string countQuery = sentencia;
+            using (SqlConnection conexion =
+                CsConeccionServer.CrearConexion())
+            using (SqlCommand comandoLocal =
+                new SqlCommand(sentencia, conexion))
+            {
+                conexion.Open();
 
-            ConfigurarComando(countQuery);
-            return( Convert.ToInt32(comando.ExecuteScalar()));
+                return Convert.ToInt32(
+                    comandoLocal.ExecuteScalar());
+            }
 
         }
         public static int[] IDmod(int idrol)
@@ -258,6 +259,22 @@ namespace ModuloDeCompra_BD.Clases
             Desconectar();
             return funciones;
 
+        }
+
+        public static int EjecutarAfectados(
+        string sql, params SqlParameter[] parametros)
+        {
+            using (SqlConnection conexion =
+                CsConeccionServer.CrearConexion())
+            using (SqlCommand comandoLocal =
+                new SqlCommand(sql, conexion))
+            {
+                comandoLocal.Parameters.AddRange(parametros);
+
+                conexion.Open();
+
+                return comandoLocal.ExecuteNonQuery();
+            }
         }
     }
 }

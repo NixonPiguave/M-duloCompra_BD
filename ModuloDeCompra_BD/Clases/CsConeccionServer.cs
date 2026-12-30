@@ -6,45 +6,54 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+using System.Configuration;
 
 namespace ModuloDeCompra_BD.Clases
 {
     public class CsConeccionServer
     {
         static SqlConnection con = new SqlConnection();
-        static string servidor = "26.137.134.250,1433";
-        static string bd = "ModuloCompras";
-        //static string servidor = "HP\\SQLEXPRESS";
-        //static string bd = "ModuloCompras";
         static string usuario = "sa";
         static string password = "1234";
-        static string puerto = "1433";
+        private const string NombreConexion =
+            "ModuloDeCompra_BD.Properties.Settings.ModuloComprasConnectionString";
 
-        //cadena de conexion para conectarse por vpn
-        static string cadenaConexion = "Data Source=" + servidor + "," + puerto + ";" +
-                        "User ID=" + usuario + ";" +
-                        "Password=" + password + ";" +
-                        "Initial Catalog=" + bd + ";" +
-                        "Persist Security Info=true;";
-        //static string cadenaConexion = "Data Source=" + servidor + ";" +
-        //        "Initial Catalog=" + bd + ";" +
-        //        "Integrated Security=true;" +
-        //        "TrustServerCertificate=true;";
+        private static string LeerCadenaConexion()
+        {
+            var entrada =
+                ConfigurationManager.ConnectionStrings[NombreConexion];
 
+            if (entrada == null
+                || string.IsNullOrWhiteSpace(entrada.ConnectionString))
+            {
+                throw new InvalidOperationException(
+                    "No se encontró la configuración de conexión.");
+            }
+
+            return entrada.ConnectionString;
+        }
+
+        private static string cadenaConexion = LeerCadenaConexion();
         public static string Usuario { get => usuario; set => usuario = value; }
         public static string Password { get => password; set => password = value; }
         public static void ActualizarCadenaConexion(string usuario, string password)
         {
-            cadenaConexion = "Data Source=" + servidor + "," + puerto + ";" +
-                             "User ID=" + usuario + ";" +
-                             "Password=" + password + ";" +
-                             "Initial Catalog=" + bd + ";" +
-                             "Persist Security Info=true;";
-            //cadenaConexion = "Data Source=" + servidor + ";" +
-            //    "Initial Catalog=" + bd + ";" +
-            //    "Integrated Security=true;" +
-            //    "TrustServerCertificate=true;";
+            SqlConnectionStringBuilder datos =
+                new SqlConnectionStringBuilder(
+            LeerCadenaConexion());
+
+            datos.IntegratedSecurity = false;
+            datos.UserID = usuario;
+            datos.Password = password;
+
+            cadenaConexion = datos.ConnectionString;
         }
+
+        public static SqlConnection CrearConexion()
+        {
+            return new SqlConnection(cadenaConexion);
+        }
+
         public static SqlConnection ObtenerConexion()
         {
             try

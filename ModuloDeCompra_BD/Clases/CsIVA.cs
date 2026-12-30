@@ -17,30 +17,36 @@ namespace ModuloDeCompra_BD.Clases
         public char IDIVA { get => IDiva; set => IDiva = value; }
         public decimal ValorIva { get => valorIVA; set => valorIVA = value; }
         public char Estado { get => estado; set => estado = value; }
+
+        private string CrearXmlIVA()
+        {
+            string valor = ValorIva.ToString(
+                CultureInfo.InvariantCulture);
+
+            return $@"<IVA>
+                <RegistroIVA>
+                    <ID_IVA>{IDIVA}</ID_IVA>
+                    <Valor_IVA>{valor}</Valor_IVA>
+                    <EstadoIVA>{Estado}</EstadoIVA>
+                </RegistroIVA>
+            </IVA>";
+        }
         public bool AñadirIVA()
         {
-            string precioUFormatoSQL = ValorIva.ToString(CultureInfo.InvariantCulture);
-            string cadenaXML = $@"<IVA>
-                    <RegistroIVA>
-                        <ID_IVA>{IDiva}</ID_IVA>
-                        <Valor_IVA>{precioUFormatoSQL}</Valor_IVA>
-                        <EstadoIVA>{estado}</EstadoIVA>
-                    </RegistroIVA>
-                </IVA>";
-            string query = $@"exec spAgregarIVA '{cadenaXML}'";
+            string cadenaXML = CrearXmlIVA();
+
+            string query =
+                $"exec spAgregarIVA '{cadenaXML.Replace("'", "''")}'";
+
             return CsComandosSql.InserDeletUpdate(query);
         }
         public bool ModificarIVA()
         {
-            string precioUFormatoSQL = ValorIva.ToString(CultureInfo.InvariantCulture);
-            string cadenaXML = $@"<IVA>
-                    <RegistroIVA>
-                        <ID_IVA>{IDiva}</ID_IVA>
-                        <Valor_IVA>{precioUFormatoSQL}</Valor_IVA>
-                        <EstadoIVA>{Estado}</EstadoIVA>
-                    </RegistroIVA>
-                </IVA>";
-            string query = $@"exec spModificarIVA '{cadenaXML}'";
+            string cadenaXML = CrearXmlIVA();
+
+            string query =
+                $"exec spModificarIVA '{cadenaXML.Replace("'", "''")}'";
+
             return CsComandosSql.InserDeletUpdate(query);
         }
         public bool EliminarIVA()
